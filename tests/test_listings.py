@@ -49,6 +49,63 @@ def test_search_returns_created_listing():
     assert "Bike" in titles
 
 
+def test_search_matches_query_in_title_case_insensitively():
+    _create(title="Mountain Bike")
+    _create(title="Desk")
+    resp = client.get("/listings", params={"q": "bike"})
+    assert [listing["title"] for listing in resp.json()["items"]] == ["Mountain Bike"]
+
+
+def test_search_matches_query_in_description():
+    bike = client.post(
+        "/listings",
+        json={
+            "title": "Cycle",
+            "description": "A commuter bike in good condition",
+            "price": 100,
+            "category": "vehicles",
+        },
+    )
+    _create(title="Sofa")
+    assert bike.status_code == 201
+
+    resp = client.get("/listings", params={"q": "BIKE"})
+    assert [listing["title"] for listing in resp.json()["items"]] == ["Cycle"]
+
+
+def test_search_query_alias_matches_terms():
+    _create(title="Mountain Bike")
+    _create(title="Road Bike")
+    _create(title="Desk")
+    resp = client.get("/listings", params={"query": "bike"})
+    assert resp.json()["total"] == 2
+    assert [listing["title"] for listing in resp.json()["items"]] == [
+        "Mountain Bike",
+        "Road Bike",
+    ]
+
+
+def test_search_empty_query_returns_all_listings():
+    _create(title="Bike")
+    _create(title="Desk")
+    resp = client.get("/listings", params={"q": ""})
+    assert resp.json()["total"] == 2
+
+
+def test_search_special_characters_are_treated_literally():
+    _create(title="Desk (large)")
+    _create(title="Desk large")
+    resp = client.get("/listings", params={"q": "(large)"})
+    assert [listing["title"] for listing in resp.json()["items"]] == ["Desk (large)"]
+
+
+def test_search_no_matches_returns_empty_items():
+    _create(title="Bike")
+    resp = client.get("/listings", params={"q": "nonexistentitem"})
+    assert resp.json()["items"] == []
+    assert resp.json()["total"] == 0
+
+
 def test_search_filters_by_category():
     _create(title="Bike", category="vehicles")
     _create(title="Sofa", category="furniture")

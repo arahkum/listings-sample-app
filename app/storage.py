@@ -38,6 +38,7 @@ def mark_sold(listing_id: int) -> Listing | None:
 
 
 def search_listings(
+    search_query: str | None = None,
     category: str | None = None,
     status: ListingStatus | None = None,
     min_price: float | None = None,
@@ -51,6 +52,16 @@ def search_listings(
     status=None (no filter) returns listings of every status, including sold -
     only an explicit status filter excludes sold listings."""
     results = list(_listings.values())
+    query_terms = (search_query or "").casefold().split()
+    if query_terms:
+        results = [
+            listing
+            for listing in results
+            if all(
+                term in f"{listing.title} {listing.description}".casefold()
+                for term in query_terms
+            )
+        ]
     if category is not None:
         results = [listing for listing in results if listing.category == category]
     if status is not None:

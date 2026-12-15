@@ -42,6 +42,8 @@ def _parse_price(value: str | None) -> float | None:
 
 @app.get("/listings", response_model=ListingSearchResult)
 def search_listings(
+    q: str | None = None,
+    query: str | None = None,
     category: str | None = None,
     status: ListingStatus | None = None,
     min_price: str | None = None,
@@ -49,6 +51,7 @@ def search_listings(
     page: int = Query(default=1, ge=1),
 ) -> ListingSearchResult:
     items, total = storage.search_listings(
+        search_query=query if query is not None else q,
         category=category,
         status=status,
         min_price=_parse_price(min_price),
